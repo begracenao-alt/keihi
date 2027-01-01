@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Be Grace 経費</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<meta name="theme-color" content="#fdf9f6">
+<meta name="apple-mobile-web-app-title" content="経費">
+<style>
+:root{--ink:#3f3343;--sub:#6b5d6e;--accent:#7d5f9c;--line:rgba(150,120,150,.2);--shadow:0 10px 30px rgba(170,140,180,.18)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);min-height:100vh;line-height:1.7;touch-action:manipulation}
+body:before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(130% 95% at 50% -12%,#fffdf6 0,#f8f1fa 46%,#eef5ef 100%)}
+main{max-width:430px;margin:0 auto;padding:22px 20px 40px}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--sub)}
+.top b{font-size:20px;color:var(--ink);font-weight:600}
+.talk{text-align:center;padding:30px 0 20px}
+.mic{width:190px;height:190px;border:0;border-radius:50%;cursor:pointer;font-size:22px;font-weight:600;letter-spacing:.08em;
+ background:radial-gradient(circle at 34% 28%,#fff 0,#fdf3dc 30%,#f3dfe6 64%,#dccbea 100%);box-shadow:0 18px 44px rgba(180,140,190,.35),inset 0 -8px 20px rgba(255,255,255,.7)}
+.mic svg{display:block;margin:0 auto 6px;width:46px;height:46px}
+.mic.on{animation:p 1.5s ease-in-out infinite}
+@keyframes p{50%{box-shadow:0 0 0 18px rgba(200,170,220,.25),0 18px 44px rgba(180,140,190,.35)}}
+.say{min-height:56px;margin-top:20px;font-size:18px}
+.say small{display:block;font-size:14px;color:var(--sub)}
+.type{display:flex;gap:8px}
+.type input{flex:1;min-width:0;font-size:16px;padding:13px 16px;border:1px solid var(--line);border-radius:999px;background:#fff}
+.type button,.ghost{border:1px solid var(--line);background:#fff;border-radius:999px;padding:12px 18px;cursor:pointer;font-size:15px}
+.card{background:#fff;border-radius:24px;box-shadow:var(--shadow);padding:26px 22px;margin-top:24px}
+.card h2{font-size:16px;font-weight:500;color:var(--sub);text-align:center}
+.yen{display:flex;align-items:center;justify-content:center;gap:4px;font-size:42px;font-weight:600;margin:4px 0 10px}
+.yen input{width:5.2em;font-size:42px;font-weight:600;text-align:left;border:0;border-bottom:1px dashed var(--line);background:none;border-radius:0;padding:0 4px}
+label{display:block;font-size:13px;color:var(--sub);margin-top:12px}
+label input,label select{display:block;width:100%;min-height:48px;font-size:18px;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:#fdfbfe;-webkit-appearance:none;text-align:left}
+.ok{width:100%;margin-top:22px;min-height:60px;border:0;border-radius:999px;font-size:20px;font-weight:600;letter-spacing:.1em;cursor:pointer;background:linear-gradient(100deg,#fbf0d2,#f6dfc9 55%,#dccdea);box-shadow:var(--shadow)}
+.row{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.del{color:#a8405a}
+.warn{color:#a8405a;text-align:center;font-size:14px;margin-top:10px}
+h3{font-size:14px;font-weight:500;color:var(--sub);margin:34px 0 8px}
+.list{list-style:none;background:rgba(255,255,255,.85);border-radius:20px;overflow:hidden}
+.list button{display:flex;width:100%;gap:12px;align-items:baseline;border:0;border-bottom:1px solid rgba(150,120,150,.1);background:none;padding:14px 18px;text-align:left;cursor:pointer}
+.list .d{font-size:13px;color:var(--sub);white-space:nowrap}.list .w{flex:1;min-width:0;overflow-wrap:anywhere}.list .a{font-weight:600;white-space:nowrap}
+details{margin-top:26px;font-size:15px}summary{cursor:pointer;color:var(--sub);padding:8px 0}#cats li{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(150,120,150,.1)}.list .w small{display:block;font-size:12px;color:var(--sub)}.list .w small.l{color:#a8405a}
+.note{font-size:13px;color:var(--sub);margin-top:26px;text-align:center}
+.retry{border:0;background:none;color:var(--sub);font-size:13px;text-decoration:underline;padding:12px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#4d3f54;color:#fff;border-radius:999px;padding:13px 24px;font-size:16px;white-space:nowrap}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none;outline:6px solid rgba(200,170,220,.5)}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><span id="mon"></span><b id="sum"></b></div>
+<section id="home" class="talk">
+  <button class="mic" id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#7d5f9c" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span id="micT">話す</span></button>
+  <p class="say" id="say" aria-live="polite"></p>
+  <form class="type" id="form"><input id="txt" aria-label="文字で入れる" placeholder="文字でも入れられます" autocomplete="off" enterkeyhint="done"><button>入れる</button></form>
+  <p class="note" id="why" style="margin-top:8px"></p>
+  <button class="retry" id="retry" hidden>丸いボタンのマイクを、もう一度試す</button>
+</section>
+<section id="check" class="card" hidden>
+  <h2 id="ttl">これでOK？</h2>
+  <div class="yen"><span>¥</span><input id="amt" aria-label="金額" inputmode="numeric" autocomplete="off"></div>
+  <label>何に使った？<input id="what" autocomplete="off"></label>
+  <label>いつ？<input id="date" type="date"></label>
+  <label>勘定科目（自動で選びます）<select id="cat"></select></label>
+  <p class="warn" id="warn" role="alert"></p>
+  <button class="ok" id="ok">OK</button>
+  <div class="row"><button class="ghost" id="back">やめる</button><button class="ghost del" id="del" hidden>この記録を消す</button></div>
+</section>
+<details id="uchi"><summary>勘定科目ごとの合計</summary><ul class="list" id="cats"></ul></details>
+<section id="hist"><h3>最近の記録（押すと直せます）</h3><ul class="list" id="list"></ul></section>
+<p class="note" id="sync" role="status"></p>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>// 話した言葉から「日付・金額・内容」を取り出す
+(function (g) {
+  var K = { "〇":0,"零":0,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9 };
+  function pad(n) { return ("0" + n).slice(-2); }
+  function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function half(s) { return s.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/[，]/g, ","); }
+  // 「1万2千300」「三千四百」「3420」を数字に
+  function num(s) {
+    s = s.replace(/[,\s]/g, "");
+    if (/^\d+$/.test(s)) return +s;
+    var total = 0, sec = 0, cur = "", m = { "十":10, "百":100, "千":1000 };
+    function val() { return cur === "" ? null : +cur; }
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (/\d/.test(c)) cur += c;
+      else if (c in K) cur += K[c];
+      else if (m[c]) { var v = val(); sec += (v === null ? 1 : v) * m[c]; cur = ""; }
+      else if (c === "万") { total += ((sec + (val() || 0)) || 1) * 10000; sec = 0; cur = ""; }
+      else return NaN;
+    }
+    return total + sec + (val() || 0);
+  }
+  function parse(text, now) {
+    now = now || new Date();
+    var s = half(String(text || "")).replace(/[。、！!]/g, " ").replace(/[¥￥]\s*([\d,]+)/g, "$1円");
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate()), m;
+    function cut(x) { s = s.replace(x, " "); }
+    function cutDay(x) { var i = s.indexOf(x); s = s.slice(0, i) + " " + s.slice(i + x.length).replace(/^\s*[にのは]\s*/, ""); }
+    function back(n, x) { d.setDate(d.getDate() - n); cutDay(x); }
+    if ((m = s.match(/(\d{1,2})月\s*(\d{1,2})日/)) && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) {
+      var t = new Date(now.getFullYear(), +m[1] - 1, +m[2]);
+      if (t > d) t.setFullYear(t.getFullYear() - 1); // 先の日付は去年のこと
+      d = t; cutDay(m[0]);
+    } else if ((m = s.match(/(\d{1,2})日前/))) back(+m[1], m[0]);
+    else if ((m = s.match(/一昨日|おととい/))) back(2, m[0]);
+    else if ((m = s.match(/昨日|きのう/))) back(1, m[0]);
+    else if ((m = s.match(/今日|きょう|さっき/))) cut(m[0]);
+    var amount = null, N = "[\\d〇一二三四五六七八九十百千万][\\d,〇一二三四五六七八九十百千万 ]*";
+    var all = s.match(new RegExp(N + "円", "g"));
+    if (all) { m = all[all.length - 1]; amount = num(m.slice(0, -1)); cut(m); }
+    else if ((m = s.match(/\d[\d,]*\d(?![\d,]*(個|本|枚|回|人|号|分|時|%))/))) { amount = num(m[0]); cut(m[0]); }
+    if (!(amount > 0)) amount = null;
+    var what = s.replace(/\s+/g, " ").trim()
+      .replace(/^(の|に|で|は|を|が)\s+/, "").replace(/\s*(です|でした|使いました|使った|払いました|払った|かかりました)$/, "")
+      .replace(/\s+(の|に|で|は|を|が)(?=\s|$)/g, "").replace(/(に|で|を|は|が)$/, "").trim();
+    return { date: iso(d), amount: amount, what: what };
+  }
+  g.parseKeihi = parse; g.isoDay = iso;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>// 話した言葉から勘定科目の候補を出す（分からない時は「あとで確認」）
+(function (g) {
+  var LATER = "あとで確認";
+  var LIST = [LATER, "車両費", "旅費交通費", "通信費", "消耗品費", "新聞図書費", "研修費", "会議費", "接待交際費", "広告宣伝費", "外注工賃", "支払手数料", "地代家賃", "水道光熱費", "荷造運賃", "仕入", "損害保険料", "租税公課", "修繕費", "福利厚生費", "減価償却費", "雑費", "個人のお金"];
+  var R = [
+    ["車両費", /ガソリン|給油|軽油|洗車|車検|オイル交換|タイヤ/],
+    ["旅費交通費", /駐車|パーキング|高速|ETC|電車|新幹線|バス代|タクシー|切符|乗車|飛行機|航空|ホテル|宿泊|交通費|ICOCA|Suica|イコカ|スイカのチャージ/i],
+    ["荷造運賃", /宅急便|宅配|送料|ゆうパック|レターパック|梱包/],
+    ["通信費", /切手|はがき|携帯|スマホ代|電話|ネット代|インターネット|Wi-?Fi|サーバー|ドメイン|Zoom|ズーム|クロード|Claude|ChatGPT|チャットGPT|チャッピー|UTAGE|宴|エルメ|アプリ代|サブスク/i],
+    ["新聞図書費", /書籍|雑誌|新聞|教材|電子書籍|Kindle|(^|[^ァ-ヶ一-龠])本($|[\s代をの])/i],
+    ["研修費", /講座|セミナー|受講|研修|勉強会|コンサル|レッスン/],
+    ["広告宣伝費", /広告|チラシ|名刺|宣伝|撮影代|看板/],
+    ["外注工賃", /外注|動画編集|デザイン代|代行/],
+    ["支払手数料", /手数料/],
+    ["接待交際費", /手土産|お土産|贈り物|お祝い|お礼|ギフト|お花代|接待|差し入れ/],
+    ["会議費", /打ち?合わせ|打合せ|会議|ミーティング|カフェ|お茶|コーヒー|喫茶/],
+    ["地代家賃", /家賃|レンタルスペース|スタジオ代|レンタルルーム/],
+    ["水道光熱費", /電気代|ガス代|水道/],
+    ["損害保険料", /保険/],
+    ["消耗品費", /文房具|ノート|ペン|コピー|用紙|インク|電池|封筒|ファイル|マイク|ケーブル|三脚|ライト|備品|100均|百均|ダイソー/]
+  ];
+  // 前に直したことがある同じ内容は、その時の科目を使う
+  function guess(what, past) {
+    var w = String(what || "").trim(), best = null;
+    (past || []).forEach(function (r) { if (!r.deleted && r.what === w && r.cat && r.cat !== LATER && (!best || (r.updated || 0) > (best.updated || 0))) best = r; });
+    if (best) return best.cat;
+    for (var i = 0; i < R.length; i++) if (R[i][1].test(w)) return R[i][0];
+    return LATER;
+  }
+  g.KAMOKU = LIST; g.guessKamoku = guess; g.LATER = LATER;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},KEY="begrace-keihi-mihon-v1",HINT='「ガソリン 3420円」<small>のように話してください</small>';
+var data=[];try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+data.forEach(function(r){if(!r.cat){r.cat=guessKamoku(r.what,data);r.updated=r.updated||r.id;r.dirty=true}});
+// つなぐ言葉は、アドレスの # のうしろに入っている（アイコンを置くと一緒に残る）
+var CK="begrace-keihi-con",con="";(function(){var m=location.hash.match(/^#c=([\w-]{20,}\.[0-9a-f]{40})$/);try{if(m)localStorage.setItem(CK,m[1]);con=m?m[1]:localStorage.getItem(CK)||""}catch(e){con=m?m[1]:""}})();
+var busy=false,again=false;
+function live(){return data.filter(function(r){return !r.deleted})}
+function state(s){$("sync").textContent=s}
+function push(){
+  if(!con){state("まだ表につながっていません。記録は、このスマホの中だけにあります");return}
+  if(busy){again=true;return}busy=true;var had=data.filter(function(r){return r.dirty}).length;
+  var send=data.filter(function(r){return r.dirty}).slice(0,300).map(function(r){return{id:r.id,date:r.date,what:r.what,cat:r.cat,amount:r.amount,deleted:!!r.deleted,updated:r.updated}}),p=con.split("."),ac=new AbortController(),to=setTimeout(function(){ac.abort()},30000);
+  state("表に残しています…");
+  fetch("https://script.google.com/macros/s/"+p[0]+"/exec",{method:"POST",body:JSON.stringify({key:p[1],records:send}),signal:ac.signal}).then(function(x){return x.json()}).then(function(o){
+    if(!o.ok)throw new Error(o.error);
+    var by={};data.forEach(function(r){by[r.id]=r});
+    o.records.forEach(function(s){var l=by[s.id];if(!l)data.push(s);else if(s.updated>=l.updated){["date","what","cat","amount","deleted","updated"].forEach(function(k){l[k]=s[k]});delete l.dirty}});
+    save();if($("check").hidden)draw();var n=data.filter(function(r){return r.dirty}).length;
+    state(n?"あと"+n+"件、表に残していません":"☁ Googleドライブの表にも残っています");if(n&&n<had)again=true;
+  }).catch(function(){var n=data.filter(function(r){return r.dirty}).length;state("表につながりませんでした。"+(n?n+"件はこのスマホに残っていて、次に開いた時にもう一度送ります":"次に開いた時に、もう一度つなぎます"))})
+  .then(function(){clearTimeout(to);busy=false;if(again){again=false;push()}});
+}
+var editing=null,rec=null,SR=window.SpeechRecognition||window.webkitSpeechRecognition,tt;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
+function yen(n){return "¥"+Number(n).toLocaleString("ja-JP")}
+function toast(s){$("toast").textContent=s;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(function(){$("toast").hidden=true},2200)}
+function draw(){
+  var m=isoDay(new Date()).slice(0,7),sum=0,by={};live().forEach(function(r){if(r.date.slice(0,7)===m&&r.cat!=="個人のお金"){sum+=r.amount;by[r.cat]=(by[r.cat]||0)+r.amount}});
+  $("cats").textContent="";$("uchi").hidden=!Object.keys(by).length;Object.keys(by).sort(function(a,b){return by[b]-by[a]}).forEach(function(k){var li=document.createElement("li");[["w",k],["a",yen(by[k])]].forEach(function(x){var s=document.createElement("span");s.className=x[0];s.textContent=x[1];li.appendChild(s)});$("cats").appendChild(li)});
+  $("mon").textContent=(+m.slice(5))+"月の記録";$("sum").textContent=yen(sum);
+  var l=$("list");l.textContent="";$("hist").hidden=!live().length;
+  live().sort(function(a,b){return b.date<a.date?-1:b.date>a.date?1:b.id-a.id}).slice(0,60).forEach(function(r){
+    var li=document.createElement("li"),b=document.createElement("button");
+    [["d",+r.date.slice(5,7)+"/"+ +r.date.slice(8)],["w",r.what],["a",yen(r.amount)]].forEach(function(x){var s=document.createElement("span");s.className=x[0];s.textContent=x[1];if(x[0]==="w"){var c=document.createElement("small");c.textContent=r.cat;if(r.cat===LATER)c.className="l";s.appendChild(c)}b.appendChild(s)});
+    b.onclick=function(){if(!$("check").hidden)return;editing=r.id;open(r)};li.appendChild(b);l.appendChild(li)});
+}
+function open(v){
+  $("amt").value=v.amount?Number(v.amount).toLocaleString("ja-JP"):"";$("what").value=v.what||"";$("date").value=v.date;touched=!!editing;setCat(v.cat||guessKamoku(v.what,data));
+  $("ttl").textContent=editing?"直しますか？":"これでOK？";$("del").hidden=!editing;$("warn").textContent="";
+  $("home").hidden=true;$("check").hidden=false;window.scrollTo(0,0);
+  if(!v.amount)$("warn").textContent="金額が聞き取れませんでした。数字を入れてください";
+  else if(!v.what)$("warn").textContent="何に使ったか、ひと言入れてください";
+}
+var touched=false;
+function setCat(c){var s=$("cat"),L=KAMOKU.indexOf(c)<0?KAMOKU.concat([c]):KAMOKU;s.textContent="";L.forEach(function(k){var o=document.createElement("option");o.value=o.textContent=k;s.appendChild(o)});s.value=c}
+$("cat").onchange=function(){touched=true};
+$("what").oninput=function(){if(!touched)setCat(guessKamoku($("what").value,data))};
+function home(){editing=null;$("check").hidden=true;$("home").hidden=false;$("say").innerHTML=HINT;$("txt").value="";draw()}
+function off(){$("mic").classList.remove("on");$("micT").textContent="話す"}
+var KB="begrace-keihi-kb",useKb=false;try{useKb=localStorage.getItem(KB)==="1"}catch(e){}
+function setKb(v){useKb=v;try{v?localStorage.setItem(KB,"1"):localStorage.removeItem(KB)}catch(e){}$("retry").hidden=!v}
+function byKeyboard(){$("say").textContent="キーボードのマイクを押して、話してください";$("txt").focus()}
+function denied(code){setKb(true);$("say").textContent="もう一度、丸いボタンを押してください";$("why").textContent="（しるし："+code+"）"}
+function take(t){t=t.trim();if(!t)return;editing=null;open(parseKeihi(t))}
+// 金額が聞こえるまで待つ。途中で切れても、続きから聞き直す
+$("mic").onclick=function(){
+  if(rec){rec.finish();return}
+  if(useKb||!SR){byKeyboard();return}
+  var me={},base="",live="",cur=null,timer=null,began=Date.now(),tries=0,err="",over=false;
+  function all(){return (base+" "+live).trim()}
+  function wait(ms){clearTimeout(timer);timer=setTimeout(function(){me.finish()},ms)}
+  function quiet(){var h=all();wait(/円/.test(h)&&parseKeihi(h).amount?1400:parseKeihi(h).amount?3000:8000)}
+  function show(){var h=all();$("say").textContent=h?(parseKeihi(h).amount?h:h+" … 金額は？"):"ゆっくりで大丈夫です"}
+  function shut(){over=true;clearTimeout(timer);if(rec===me)rec=null;off();var c=cur;cur=null;if(c)try{c.abort?c.abort():c.stop()}catch(e){}}
+  me.cancel=shut;
+  me.finish=function(){if(over)return;var h=all();shut();
+    if(h)return take(h);
+    if(err==="not-allowed"||err==="service-not-allowed")denied(err);
+    else $("say").textContent="聞き取れませんでした。もう一度押してください"};
+  function listen(){
+    var r=new SR();cur=r;r.lang="ja-JP";r.interimResults=true;r.continuous=true;
+    r.onresult=function(e){if(over||cur!==r)return;var s="";
+      for(var i=0;i<e.results.length;i++){var x=e.results[i][0].transcript.trim();s=x.indexOf(s)===0?x:s+" "+x}
+      live=s;show();quiet()};
+    r.onerror=function(e){err=e.error};
+    r.onend=function(){if(over||cur!==r)return;cur=null;base=all();live="";
+      if(err==="not-allowed"||err==="service-not-allowed"||parseKeihi(base).amount||tries++>=6||Date.now()-began>25000)return me.finish();
+      err="";setTimeout(function(){if(over)return;try{listen()}catch(e){me.finish()}},120)};
+    r.start();
+  }
+  rec=me;
+  try{listen();$("mic").classList.add("on");$("micT").textContent="聞いています";show();wait(10000)}
+  catch(e){shut();byKeyboard()}
+};
+// 欄に「円」まで入ったら、自動で確認へ進む
+var auto;$("txt").oninput=function(){clearTimeout(auto);var v=$("txt").value;if(/円/.test(v)&&parseKeihi(v).amount)auto=setTimeout(function(){if(!$("home").hidden&&$("txt").value===v){$("txt").blur();if(rec)rec.cancel();take(v)}},1500)};
+$("retry").onclick=function(){setKb(false);$("why").textContent="";$("mic").click()};
+$("form").onsubmit=function(e){e.preventDefault();clearTimeout(auto);if(rec)rec.cancel();take($("txt").value)};
+$("ok").onclick=function(){
+  var a=parseKeihi($("amt").value.replace(/[円¥￥]/g,"")+"円").amount,w=$("what").value.trim(),d=$("date").value;
+  if(!a){$("warn").textContent="金額を入れてください";$("amt").focus();return}
+  if(!w){$("warn").textContent="何に使ったか、ひと言入れてください";$("what").focus();return}
+  if(!d){$("warn").textContent="日にちを選んでください";return}
+  var before=JSON.stringify(data),r=data.filter(function(x){return x.id===editing})[0];
+  var c=$("cat").value,now=Date.now();if(r){r.amount=a;r.what=w;r.date=d;r.cat=c;r.updated=Math.max(now,r.updated+1);r.dirty=true}else data.push({id:now,date:d,amount:a,what:w,cat:c,updated:now,dirty:true});
+  if(!save()){data=JSON.parse(before);$("warn").textContent="保存できませんでした。もう一度押してください";return}
+  home();toast("記録しました 🤍");push();
+};
+$("back").onclick=home;
+$("del").onclick=function(){if(!confirm("この記録を消しますか？"))return;data.forEach(function(x){if(x.id===editing){x.deleted=true;x.updated=Math.max(Date.now(),x.updated+1);x.dirty=true}});save();home();toast("消しました");push()};
+save();setKb(useKb);home();push();
+document.addEventListener("visibilitychange",function(){if(!document.hidden)push()});window.addEventListener("online",push);
+})();
+</script>
+</body>
+</html>
