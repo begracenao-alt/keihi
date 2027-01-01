@@ -213,7 +213,7 @@ function draw(){
 }
 function open(v){
   $("amt").value=v.amount?Number(v.amount).toLocaleString("ja-JP"):"";$("what").value=v.what||"";$("date").value=v.date;touched=!!editing||v.cat==="売上";setCat(v.cat||guessKamoku(v.what,data));
-  var f=editing&&data.filter(function(x){return x.id===feeId(editing)&&!x.deleted})[0];$("pp").checked=!!(v.pp||f);
+  var f=editing&&data.filter(function(x){return x.id===feeId(editing)&&!x.deleted})[0];ppUse=$("pp").checked=!!(v.pp||f);
   ppShow();$("ttl").textContent=editing?"直しますか？":"これでOK？";$("del").hidden=!editing;$("warn").textContent="";
   $("home").hidden=true;$("check").hidden=false;window.scrollTo(0,0);
   if(!v.amount)$("warn").textContent="金額が聞き取れませんでした。数字を入れてください";
@@ -221,9 +221,11 @@ function open(v){
 }
 var touched=false;
 function setCat(c){var s=$("cat"),L=KAMOKU.indexOf(c)<0?KAMOKU.concat([c]):KAMOKU;s.textContent="";L.forEach(function(k){var o=document.createElement("option");o.value=o.textContent=k;s.appendChild(o)});s.value=c}
+// PayPalは今後使わないので、「ペイパル」と言った時と、手数料つきの記録を直す時だけ欄を出す
+var ppUse=false;
 function num(){return parseKeihi($("amt").value.replace(/[円¥￥]/g,"")+"円").amount||0}
 function feeId(id){return Number("7"+id)}
-function ppShow(){$("whatL").textContent=$("cat").value==="売上"?"何の売上？":"何に使った？";$("ppL").hidden=$("cat").value!=="売上"||!!(editing&&editing<1e12);$("ppT").textContent="PayPalで受け取った（手数料 "+yen(num()?ppFee(num()):0)+" を経費に入れる）"}
+function ppShow(){$("whatL").textContent=$("cat").value==="売上"?"何の売上？":"何に使った？";$("ppL").hidden=!ppUse||$("cat").value!=="売上"||!!(editing&&editing<1e12);$("ppT").textContent="PayPalで受け取った（手数料 "+yen(num()?ppFee(num()):0)+" を経費に入れる）"}
 $("amt").addEventListener("input",ppShow);
 $("cat").onchange=function(){touched=true;ppShow()};
 $("what").oninput=function(){if(!touched){setCat(guessKamoku($("what").value,data));ppShow()}};
@@ -235,7 +237,7 @@ function byKeyboard(){$("say").textContent="キーボードのマイクを押し
 function denied(code){setKb(true);$("say").textContent="もう一度、丸いボタンを押してください";$("why").textContent="（しるし："+code+"）"}
 function take(t){t=t.trim();if(!t)return;editing=null;var v=parseKeihi(t),u=uriage(v.what);if(u.sale){v.what=u.what;v.cat="売上";v.pp=u.paypal}open(v)}
 // 売上は「5万円」のあとに「ペイパル」と続くことがあるので、少し長く待つ
-function more(h){var u=uriage(h);return u.sale&&!u.paypal&&!/振り?込|現金/.test(h)}
+function more(h){var u=uriage(h);return u.sale&&!u.paypal&&!/振り?込|現金|ユニ[バヴ]/.test(h)}
 // 金額が聞こえるまで待つ。途中で切れても、続きから聞き直す
 $("mic").onclick=function(){
   if(rec){rec.finish();return}
