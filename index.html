@@ -44,7 +44,7 @@ h3{font-size:14px;font-weight:500;color:var(--sub);margin:34px 0 8px}
 .list{list-style:none;background:rgba(255,255,255,.85);border-radius:20px;overflow:hidden}
 .list button{display:flex;width:100%;gap:12px;align-items:baseline;border:0;border-bottom:1px solid rgba(150,120,150,.1);background:none;padding:14px 18px;text-align:left;cursor:pointer}
 .list .d{font-size:13px;color:var(--sub);white-space:nowrap}.list .w{flex:1;min-width:0;overflow-wrap:anywhere}.list .a{font-weight:600;white-space:nowrap}
-details{margin-top:26px;font-size:15px}summary{cursor:pointer;color:var(--sub);padding:8px 0}#cats li{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(150,120,150,.1)}.list .w small{display:block;font-size:12px;color:var(--sub)}.list .w small.l{color:#a8405a}
+details{margin-top:26px;font-size:15px}summary{cursor:pointer;color:var(--sub);padding:8px 0}#cats li,#fixes li{display:flex;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(150,120,150,.1)}.list .w small{display:block;font-size:12px;color:var(--sub)}.list .w small.l{color:#a8405a}
 .note{font-size:13px;color:var(--sub);margin-top:26px;text-align:center}
 .retry{border:0;background:none;color:var(--sub);font-size:13px;text-decoration:underline;padding:12px;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#4d3f54;color:#fff;border-radius:999px;padding:13px 24px;font-size:16px;white-space:nowrap}
@@ -73,6 +73,7 @@ details{margin-top:26px;font-size:15px}summary{cursor:pointer;color:var(--sub);p
   <div class="row"><button class="ghost" id="back">やめる</button><button class="ghost del" id="del" hidden>この記録を消す</button></div>
 </section>
 <details id="uchi"><summary>勘定科目ごとの合計</summary><ul class="list" id="cats"></ul></details>
+<details id="fix" hidden><summary>自動で入るもの（毎月・毎年）</summary><ul class="list" id="fixes"></ul></details>
 <section id="hist"><h3>最近の記録（押すと直せます）</h3><ul class="list" id="list"></ul></section>
 <p class="note" id="sync" role="status"></p>
 </main>
@@ -176,6 +177,8 @@ function push(){
   state("表に残しています…");
   fetch("https://script.google.com/macros/s/"+p[0]+"/exec",{method:"POST",body:JSON.stringify({key:p[1],records:send}),signal:ac.signal}).then(function(x){return x.json()}).then(function(o){
     if(!o.ok)throw new Error(o.error);
+    var R=(o.rules||[]).filter(function(r){return !r.to||r.to>=isoDay(new Date()).slice(0,7)});$("fixes").textContent="";$("fix").hidden=!R.length;
+    R.forEach(function(r){var li=document.createElement("li");[["w",r.what],["a",yen(r.amount)]].forEach(function(x){var s=document.createElement("span");s.className=x[0];s.textContent=x[1];if(x[0]==="w"){var c=document.createElement("small");c.textContent=(r.month?"毎年"+r.month+"月":"毎月")+r.day+"日";s.appendChild(c)}li.appendChild(s)});$("fixes").appendChild(li)});
     var by={};data.forEach(function(r){by[r.id]=r});
     o.records.forEach(function(s){var l=by[s.id];if(!l)data.push(s);else if(s.updated>=l.updated){["date","what","cat","amount","deleted","updated"].forEach(function(k){l[k]=s[k]});delete l.dirty}});
     save();if($("check").hidden)draw();var n=data.filter(function(r){return r.dirty}).length;
