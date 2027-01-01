@@ -49,11 +49,13 @@ details{margin-top:26px;font-size:15px}summary{cursor:pointer;color:var(--sub);p
 .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#4d3f54;color:#fff;border-radius:999px;padding:13px 24px;font-size:16px;white-space:nowrap}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.mic.on{animation:none;outline:6px solid rgba(200,170,220,.5)}}
+.uri{display:flex;justify-content:space-between;font-size:15px;color:var(--sub);margin-top:6px}.uri[hidden],label.pp[hidden]{display:none}.uri b{color:#3f3040}label.pp{display:flex;align-items:center;gap:10px;font-size:15px}label.pp input{-webkit-appearance:auto;appearance:auto;width:24px;height:24px;min-height:0;padding:0;flex:none;margin:0;accent-color:#7d5f9c}
 </style>
 </head>
 <body>
 <main>
 <div class="top"><span id="mon"></span><b id="sum"></b></div>
+<p class="uri" id="uri" hidden></p>
 <section id="home" class="talk">
   <button class="mic" id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#7d5f9c" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span id="micT">話す</span></button>
   <p class="say" id="say" aria-live="polite"></p>
@@ -64,9 +66,10 @@ details{margin-top:26px;font-size:15px}summary{cursor:pointer;color:var(--sub);p
 <section id="check" class="card" hidden>
   <h2 id="ttl">これでOK？</h2>
   <div class="yen"><span>¥</span><input id="amt" aria-label="金額" inputmode="numeric" autocomplete="off"></div>
-  <label>何に使った？<input id="what" autocomplete="off"></label>
+  <label><span id="whatL">何に使った？</span><input id="what" autocomplete="off"></label>
   <label>いつ？<input id="date" type="date"></label>
   <label>勘定科目（自動で選びます）<select id="cat"></select></label>
+  <label class="pp" id="ppL" hidden><input type="checkbox" id="pp"><span id="ppT"></span></label>
   <p class="warn" id="warn" role="alert"></p>
   <button class="ok" id="ok">OK</button>
   <div class="row"><button class="ghost" id="back">やめる</button><button class="ghost del" id="del" hidden>この記録を消す</button></div>
@@ -130,7 +133,7 @@ details{margin-top:26px;font-size:15px}summary{cursor:pointer;color:var(--sub);p
 <script>// 話した言葉から勘定科目の候補を出す（分からない時は「あとで確認」）
 (function (g) {
   var LATER = "あとで確認";
-  var LIST = [LATER, "車両費", "旅費交通費", "通信費", "消耗品費", "新聞図書費", "研修費", "会議費", "接待交際費", "広告宣伝費", "外注工賃", "支払手数料", "地代家賃", "水道光熱費", "荷造運賃", "仕入", "損害保険料", "租税公課", "修繕費", "福利厚生費", "減価償却費", "雑費", "個人のお金"];
+  var LIST = [LATER, "車両費", "旅費交通費", "通信費", "消耗品費", "新聞図書費", "研修費", "会議費", "接待交際費", "広告宣伝費", "外注工賃", "支払手数料", "地代家賃", "水道光熱費", "荷造運賃", "仕入", "損害保険料", "租税公課", "修繕費", "福利厚生費", "減価償却費", "雑費", "個人のお金", "売上"];
   var R = [
     ["車両費", /洗車|車検|オイル交換|タイヤ/],
     ["旅費交通費", /ガソリン|給油|軽油|駐車|パーキング|高速|ETC|電車|新幹線|バス代|タクシー|切符|乗車|飛行機|航空|ホテル|宿泊|交通費|ICOCA|Suica|イコカ|スイカのチャージ/i],
@@ -148,15 +151,23 @@ details{margin-top:26px;font-size:15px}summary{cursor:pointer;color:var(--sub);p
     ["損害保険料", /保険/],
     ["消耗品費", /文房具|ノート|ペン|コピー|用紙|インク|電池|封筒|ファイル|マイク|ケーブル|三脚|ライト|備品|100均|百均|ダイソー/]
   ];
+  var URI = /売り?上げ?|うりあげ/;
   // 前に直したことがある同じ内容は、その時の科目を使う
   function guess(what, past) {
     var w = String(what || "").trim(), best = null;
-    (past || []).forEach(function (r) { if (!r.deleted && r.what === w && r.cat && r.cat !== LATER && (!best || (r.updated || 0) > (best.updated || 0))) best = r; });
+    if (URI.test(w)) return "売上";
+    (past || []).forEach(function (r) { if (!r.deleted && r.cat !== "売上" && r.what === w && r.cat && r.cat !== LATER && (!best || (r.updated || 0) > (best.updated || 0))) best = r; });
     if (best) return best.cat;
     for (var i = 0; i < R.length; i++) if (R[i][1].test(w)) return R[i][0];
     return LATER;
   }
   g.KAMOKU = LIST; g.guessKamoku = guess; g.LATER = LATER;
+  // 売上：言葉を整えて、PayPalかどうかを見る
+  g.uriage = function (w) {
+    var pp = /ペイ ?パル|pay ?pal/i;
+    return { sale: URI.test(w), paypal: pp.test(w), what: String(w).replace(URI, " ").replace(new RegExp(pp.source, "i"), " ").replace(/\s+/g, " ").trim() || "売上" };
+  };
+  g.ppFee = function (a) { return Math.round(a * 0.036) + 40; };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>
@@ -177,7 +188,7 @@ function push(){
   fetch("https://script.google.com/macros/s/"+p[0]+"/exec",{method:"POST",body:JSON.stringify({key:p[1],records:send}),signal:ac.signal}).then(function(x){return x.json()}).then(function(o){
     if(!o.ok)throw new Error(o.error);
     var R=(o.rules||[]).filter(function(r){return !r.to||r.to>=isoDay(new Date()).slice(0,7)});$("fixes").textContent="";$("fix").hidden=!R.length;
-    R.forEach(function(r){var li=document.createElement("li");[["w",r.what],["a",yen(r.amount)]].forEach(function(x){var s=document.createElement("span");s.className=x[0];s.textContent=x[1];if(x[0]==="w"){var c=document.createElement("small");c.textContent=(r.month?"毎年"+r.month+"月":"毎月")+r.day+"日";s.appendChild(c)}li.appendChild(s)});$("fixes").appendChild(li)});
+    R.forEach(function(r){var li=document.createElement("li");[["w",r.what],["a",(r.cat==="売上"?"＋":"")+yen(r.amount)]].forEach(function(x){var s=document.createElement("span");s.className=x[0];s.textContent=x[1];if(x[0]==="w"){var c=document.createElement("small");c.textContent=(r.month?"毎年"+r.month+"月":"毎月")+r.day+"日";s.appendChild(c)}li.appendChild(s)});$("fixes").appendChild(li)});
     var by={};data.forEach(function(r){by[r.id]=r});
     o.records.forEach(function(s){var l=by[s.id];if(!l)data.push(s);else if(s.updated>=l.updated){["date","what","cat","amount","deleted","updated"].forEach(function(k){l[k]=s[k]});delete l.dirty}});
     save();if($("check").hidden)draw();var n=data.filter(function(r){return r.dirty}).length;
@@ -190,33 +201,41 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}c
 function yen(n){return "¥"+Number(n).toLocaleString("ja-JP")}
 function toast(s){$("toast").textContent=s;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(function(){$("toast").hidden=true},2200)}
 function draw(){
-  var m=isoDay(new Date()).slice(0,7),sum=0,by={};live().forEach(function(r){if(r.date.slice(0,7)===m&&r.cat!=="個人のお金"){sum+=r.amount;by[r.cat]=(by[r.cat]||0)+r.amount}});
+  var m=isoDay(new Date()).slice(0,7),sum=0,uri=0,by={};live().forEach(function(r){if(r.date.slice(0,7)!==m)return;if(r.cat==="売上")uri+=r.amount;else if(r.cat!=="個人のお金"){sum+=r.amount;by[r.cat]=(by[r.cat]||0)+r.amount}});
   $("cats").textContent="";$("uchi").hidden=!Object.keys(by).length;Object.keys(by).sort(function(a,b){return by[b]-by[a]}).forEach(function(k){var li=document.createElement("li");[["w",k],["a",yen(by[k])]].forEach(function(x){var s=document.createElement("span");s.className=x[0];s.textContent=x[1];li.appendChild(s)});$("cats").appendChild(li)});
-  $("mon").textContent=(+m.slice(5))+"月の記録";$("sum").textContent=yen(sum);
+  $("mon").textContent=(+m.slice(5))+"月の経費";$("sum").textContent=yen(sum);
+  $("uri").hidden=!uri;$("uri").textContent="";[["売上 ",uri],["残り ",uri-sum]].forEach(function(x){var s=document.createElement("span"),b=document.createElement("b");s.textContent=x[0];b.textContent=(x[1]<0?"−":"")+yen(Math.abs(x[1]));s.appendChild(b);$("uri").appendChild(s)});
   var l=$("list");l.textContent="";$("hist").hidden=!live().length;
   live().sort(function(a,b){return b.date<a.date?-1:b.date>a.date?1:b.id-a.id}).slice(0,60).forEach(function(r){
     var li=document.createElement("li"),b=document.createElement("button");
-    [["d",+r.date.slice(5,7)+"/"+ +r.date.slice(8)],["w",r.what],["a",yen(r.amount)]].forEach(function(x){var s=document.createElement("span");s.className=x[0];s.textContent=x[1];if(x[0]==="w"){var c=document.createElement("small");c.textContent=r.cat;if(r.cat===LATER)c.className="l";s.appendChild(c)}b.appendChild(s)});
+    [["d",+r.date.slice(5,7)+"/"+ +r.date.slice(8)],["w",r.what],["a",(r.cat==="売上"?"＋":"")+yen(r.amount)]].forEach(function(x){var s=document.createElement("span");s.className=x[0];s.textContent=x[1];if(x[0]==="w"){var c=document.createElement("small");c.textContent=r.cat;if(r.cat===LATER)c.className="l";s.appendChild(c)}b.appendChild(s)});
     b.onclick=function(){if(!$("check").hidden)return;editing=r.id;open(r)};li.appendChild(b);l.appendChild(li)});
 }
 function open(v){
-  $("amt").value=v.amount?Number(v.amount).toLocaleString("ja-JP"):"";$("what").value=v.what||"";$("date").value=v.date;touched=!!editing;setCat(v.cat||guessKamoku(v.what,data));
-  $("ttl").textContent=editing?"直しますか？":"これでOK？";$("del").hidden=!editing;$("warn").textContent="";
+  $("amt").value=v.amount?Number(v.amount).toLocaleString("ja-JP"):"";$("what").value=v.what||"";$("date").value=v.date;touched=!!editing||v.cat==="売上";setCat(v.cat||guessKamoku(v.what,data));
+  var f=editing&&data.filter(function(x){return x.id===feeId(editing)&&!x.deleted})[0];$("pp").checked=!!(v.pp||f);
+  ppShow();$("ttl").textContent=editing?"直しますか？":"これでOK？";$("del").hidden=!editing;$("warn").textContent="";
   $("home").hidden=true;$("check").hidden=false;window.scrollTo(0,0);
   if(!v.amount)$("warn").textContent="金額が聞き取れませんでした。数字を入れてください";
   else if(!v.what)$("warn").textContent="何に使ったか、ひと言入れてください";
 }
 var touched=false;
 function setCat(c){var s=$("cat"),L=KAMOKU.indexOf(c)<0?KAMOKU.concat([c]):KAMOKU;s.textContent="";L.forEach(function(k){var o=document.createElement("option");o.value=o.textContent=k;s.appendChild(o)});s.value=c}
-$("cat").onchange=function(){touched=true};
-$("what").oninput=function(){if(!touched)setCat(guessKamoku($("what").value,data))};
+function num(){return parseKeihi($("amt").value.replace(/[円¥￥]/g,"")+"円").amount||0}
+function feeId(id){return Number("7"+id)}
+function ppShow(){$("whatL").textContent=$("cat").value==="売上"?"何の売上？":"何に使った？";$("ppL").hidden=$("cat").value!=="売上"||!!(editing&&editing<1e12);$("ppT").textContent="PayPalで受け取った（手数料 "+yen(num()?ppFee(num()):0)+" を経費に入れる）"}
+$("amt").addEventListener("input",ppShow);
+$("cat").onchange=function(){touched=true;ppShow()};
+$("what").oninput=function(){if(!touched){setCat(guessKamoku($("what").value,data));ppShow()}};
 function home(){editing=null;$("check").hidden=true;$("home").hidden=false;$("say").textContent="";$("txt").value="";draw()}
 function off(){$("mic").classList.remove("on");$("micT").textContent="話す"}
 var KB="begrace-keihi-kb",useKb=false;try{useKb=localStorage.getItem(KB)==="1"}catch(e){}
 function setKb(v){useKb=v;try{v?localStorage.setItem(KB,"1"):localStorage.removeItem(KB)}catch(e){}$("retry").hidden=!v}
 function byKeyboard(){$("say").textContent="キーボードのマイクを押して、話してください";$("txt").focus()}
 function denied(code){setKb(true);$("say").textContent="もう一度、丸いボタンを押してください";$("why").textContent="（しるし："+code+"）"}
-function take(t){t=t.trim();if(!t)return;editing=null;open(parseKeihi(t))}
+function take(t){t=t.trim();if(!t)return;editing=null;var v=parseKeihi(t),u=uriage(v.what);if(u.sale){v.what=u.what;v.cat="売上";v.pp=u.paypal}open(v)}
+// 売上は「5万円」のあとに「ペイパル」と続くことがあるので、少し長く待つ
+function more(h){var u=uriage(h);return u.sale&&!u.paypal&&!/振り?込|現金/.test(h)}
 // 金額が聞こえるまで待つ。途中で切れても、続きから聞き直す
 $("mic").onclick=function(){
   if(rec){rec.finish();return}
@@ -224,7 +243,7 @@ $("mic").onclick=function(){
   var me={},base="",live="",cur=null,timer=null,began=Date.now(),tries=0,err="",over=false;
   function all(){return (base+" "+live).trim()}
   function wait(ms){clearTimeout(timer);timer=setTimeout(function(){me.finish()},ms)}
-  function quiet(){var h=all();wait(/円/.test(h)&&parseKeihi(h).amount?1400:parseKeihi(h).amount?3000:8000)}
+  function quiet(){var h=all();wait(/円/.test(h)&&parseKeihi(h).amount?(more(h)?3000:1400):parseKeihi(h).amount?3000:8000)}
   function show(){var h=all();$("say").textContent=h?(parseKeihi(h).amount?h:h+" … 金額は？"):"ゆっくりで大丈夫です"}
   function shut(){over=true;clearTimeout(timer);if(rec===me)rec=null;off();var c=cur;cur=null;if(c)try{c.abort?c.abort():c.stop()}catch(e){}}
   me.cancel=shut;
@@ -248,7 +267,7 @@ $("mic").onclick=function(){
   catch(e){shut();byKeyboard()}
 };
 // 欄に「円」まで入ったら、自動で確認へ進む
-var auto;$("txt").oninput=function(){clearTimeout(auto);var v=$("txt").value;if(/円/.test(v)&&parseKeihi(v).amount)auto=setTimeout(function(){if(!$("home").hidden&&$("txt").value===v){$("txt").blur();if(rec)rec.cancel();take(v)}},1500)};
+var auto;$("txt").oninput=function(){clearTimeout(auto);var v=$("txt").value;if(/円/.test(v)&&parseKeihi(v).amount)auto=setTimeout(function(){if(!$("home").hidden&&$("txt").value===v){$("txt").blur();if(rec)rec.cancel();take(v)}},more(v)?3500:1500)};
 $("retry").onclick=function(){setKb(false);$("why").textContent="";$("mic").click()};
 $("form").onsubmit=function(e){e.preventDefault();clearTimeout(auto);if(rec)rec.cancel();take($("txt").value)};
 $("ok").onclick=function(){
@@ -257,12 +276,15 @@ $("ok").onclick=function(){
   if(!w){$("warn").textContent="何に使ったか、ひと言入れてください";$("what").focus();return}
   if(!d){$("warn").textContent="日にちを選んでください";return}
   var before=JSON.stringify(data),r=data.filter(function(x){return x.id===editing})[0];
-  var c=$("cat").value,now=Date.now();if(r){r.amount=a;r.what=w;r.date=d;r.cat=c;r.updated=Math.max(now,r.updated+1);r.dirty=true}else data.push({id:now,date:d,amount:a,what:w,cat:c,updated:now,dirty:true});
+  var c=$("cat").value,now=Date.now(),old=r?r.amount:0;if(r){r.amount=a;r.what=w;r.date=d;r.cat=c;r.updated=Math.max(now,r.updated+1);r.dirty=true}else data.push({id:now,date:d,amount:a,what:w,cat:c,updated:now,dirty:true});
+  var sid=r?r.id:now,want=c==="売上"&&$("pp").checked&&sid>=1e12,f=data.filter(function(x){return x.id===feeId(sid)})[0],fw="PayPal手数料（"+w+"）";
+  if(want&&!f)data.push({id:feeId(sid),date:d,amount:ppFee(a),what:fw,cat:"支払手数料",updated:now,dirty:true});
+  else if(f&&(want||!f.deleted)){if(want){if(f.deleted||f.amount===ppFee(old))f.amount=ppFee(a);f.date=d;f.what=fw}f.deleted=!want;f.updated=Math.max(now,f.updated+1);f.dirty=true}
   if(!save()){data=JSON.parse(before);$("warn").textContent="保存できませんでした。もう一度押してください";return}
   home();toast("記録しました 🤍");push();
 };
 $("back").onclick=home;
-$("del").onclick=function(){if(!confirm("この記録を消しますか？"))return;data.forEach(function(x){if(x.id===editing){x.deleted=true;x.updated=Math.max(Date.now(),x.updated+1);x.dirty=true}});save();home();toast("消しました");push()};
+$("del").onclick=function(){if(!confirm("この記録を消しますか？"))return;data.forEach(function(x){if(x.id===editing||x.id===feeId(editing)){x.deleted=true;x.updated=Math.max(Date.now(),x.updated+1);x.dirty=true}});save();home();toast("消しました");push()};
 save();setKb(useKb);home();push();
 document.addEventListener("visibilitychange",function(){if(!document.hidden)push()});window.addEventListener("online",push);
 })();
